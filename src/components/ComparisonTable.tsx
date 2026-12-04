@@ -13,7 +13,7 @@ export function ComparisonTable({ results }: ComparisonTableProps) {
     <section className="comparison-section" aria-labelledby="comparison-title">
       <h2 id="comparison-title">常用线径对比</h2>
       <p className="comparison-note">
-        推荐线径是满足当前损耗上限的最小规格；更粗规格损耗更低。
+        推荐线径是满足当前损耗上限的最小规格；每行按实际计算的损耗比判断。
       </p>
       <div className="table-frame" aria-label="线径对比表">
         <table>

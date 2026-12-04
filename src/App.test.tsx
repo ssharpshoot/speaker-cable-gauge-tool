@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -34,6 +34,25 @@ describe('App', () => {
     expect(
       screen.getByText('2.5 mm²', { selector: '.recommendation-block strong' }),
     ).toBeInTheDocument()
+  })
+
+  it('marks a larger gauge exceeding the limit as not recommended', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('单程长度'), { target: { value: '20' } })
+    fireEvent.change(screen.getByLabelText('目标连续功率'), { target: { value: '100' } })
+    await user.click(screen.getByRole('tab', { name: '专业参数' }))
+    await user.click(screen.getByLabelText('使用厂商单导体 DCR'))
+    await user.selectOptions(screen.getByRole('combobox', { name: '对应线径' }), '6')
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^单导体 DCR/ }), {
+      target: { value: '20' },
+    })
+    const row4 = within(screen.getByRole('row', { name: /^4\.0 mm²/ }))
+    const row6 = within(screen.getByRole('row', { name: /^6\.0 mm²/ }))
+    expect(row4.getByText('4.31%')).toBeInTheDocument()
+    expect(row4.getByText('推荐线径')).toBeInTheDocument()
+    expect(row6.getByText('20.00%')).toBeInTheDocument()
+    expect(row6.getByText('不建议')).toBeInTheDocument()
   })
 
   it('shows validation feedback for an invalid number', async () => {

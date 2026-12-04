@@ -746,7 +746,8 @@ tbody tr.status-recommended td:not(:last-child),
   font-weight: 650;
 }
 
-.status-headroom .status-label {
+.status-headroom .status-label,
+.status-meets-target .status-label {
   color: var(--green);
 }
 

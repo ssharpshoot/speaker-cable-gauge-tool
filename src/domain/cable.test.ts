@@ -3,6 +3,7 @@ import {
   areaToApproximateAwg,
   calculateCableRun,
   formatSummary,
+  getStatusLabel,
   selectRecommendedGauge,
   validateCableInput,
   type CableInput,
@@ -49,6 +50,38 @@ describe('cable calculation', () => {
     expect(overridden.usesDcrOverride).toBe(true)
     expect(theoretical.loopResistanceOhm).toBeCloseTo(0.103446, 6)
     expect(theoretical.usesDcrOverride).toBe(false)
+  })
+
+  it('does not mark a larger gauge above the limit as lower loss', () => {
+    const selection = selectRecommendedGauge({
+      ...baseInput,
+      oneWayLengthM: 20,
+      continuousPowerW: 100,
+      dcrOverride: { areaMm2: 6, ohmPerKm: 20 },
+    })
+    const gauge4 = selection.results.find((result) => result.areaMm2 === 4)!
+    const gauge6 = selection.results.find((result) => result.areaMm2 === 6)!
+    expect(selection.recommendedAreaMm2).toBe(4)
+    expect(gauge4.lossRatio).toBeCloseTo(0.0431025, 7)
+    expect(gauge4.status).toBe('recommended')
+    expect(gauge6.lossRatio).toBeCloseTo(0.20, 7)
+    expect(gauge6.status).toBe('high-loss')
+    expect(getStatusLabel(gauge6.status)).toBe('不建议')
+  })
+
+  it('distinguishes a compliant override from a genuinely lower loss', () => {
+    const selection = selectRecommendedGauge({
+      ...baseInput,
+      oneWayLengthM: 20,
+      continuousPowerW: 100,
+      dcrOverride: { areaMm2: 6, ohmPerKm: 4.8 },
+    })
+    const gauge6 = selection.results.find((result) => result.areaMm2 === 6)!
+    const gauge10 = selection.results.find((result) => result.areaMm2 === 10)!
+    expect(selection.recommendedAreaMm2).toBe(4)
+    expect(gauge6.lossRatio).toBeCloseTo(0.048, 7)
+    expect(getStatusLabel(gauge6.status)).toBe('达到损耗目标')
+    expect(getStatusLabel(gauge10.status)).toBe('更低损耗')
   })
 
   it('returns no recommendation when every candidate misses the target', () => {

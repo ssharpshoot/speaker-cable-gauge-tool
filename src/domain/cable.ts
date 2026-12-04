@@ -32,6 +32,7 @@ export type EvaluationStatus =
   | 'high-loss'
   | 'not-meet'
   | 'recommended'
+  | 'meets-target'
   | 'headroom'
 
 export interface CableSizeResult {
@@ -212,26 +213,27 @@ export function selectRecommendedGauge(
   const calculated = sortedCandidates.map((area) =>
     calculateCableRun(input, area),
   )
-  const recommended = calculated.find(
-    (result) => result.lossRatio <= input.targetLossRatio + Number.EPSILON,
-  )
+  const meetsTarget = (result: CableSizeResult) =>
+    result.lossRatio <= input.targetLossRatio + Number.EPSILON
+  const recommended = calculated.find(meetsTarget)
 
   const results = calculated.map((result): CableSizeResult => {
     let status: EvaluationStatus
-    if (!recommended) {
+    if (!meetsTarget(result)) {
       status =
         result.lossRatio > input.targetLossRatio * 2
           ? 'high-loss'
           : 'not-meet'
-    } else if (result.areaMm2 === recommended.areaMm2) {
+    } else if (result === recommended) {
       status = 'recommended'
-    } else if (result.areaMm2 > recommended.areaMm2) {
+    } else if (
+      recommended &&
+      result.lossRatio < recommended.lossRatio - Number.EPSILON
+    ) {
       status = 'headroom'
     } else {
-      status =
-        result.lossRatio > input.targetLossRatio * 2
-          ? 'high-loss'
-          : 'not-meet'
+      // A manufacturer DCR override can make a larger gauge lose more.
+      status = 'meets-target'
     }
     return { ...result, status }
   })
@@ -247,6 +249,7 @@ export function getStatusLabel(status: EvaluationStatus): string {
     'high-loss': '不建议',
     'not-meet': '不建议',
     recommended: '推荐线径',
+    'meets-target': '达到损耗目标',
     headroom: '更低损耗',
   }[status]
 }
